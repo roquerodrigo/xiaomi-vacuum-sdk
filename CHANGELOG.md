@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.4](https://github.com/roquerodrigo/xiaomi-vacuum-sdk/compare/v0.1.3...v0.1.4) (2026-12-11)
+
+### New features
+
+- Added `MiotClient.send` to send one raw miIO command, such as `get_status`, to vacuums that predate MIoT like the `rockrobo.vacuum.v1`, returning the device's raw result. ([#22](https://github.com/roquerodrigo/xiaomi-vacuum-sdk/pull/22))
+
 ## [0.1.3](https://github.com/roquerodrigo/xiaomi-vacuum-sdk/compare/v0.1.2...v0.1.3) (2026-12-08)
 
 ### New features
