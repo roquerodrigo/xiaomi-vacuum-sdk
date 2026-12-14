@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.4](https://github.com/roquerodrigo/xiaomi-vacuum-sdk/compare/v0.1.3...v0.1.4) (2026-12-14)
+
+Adds support for first-generation Roborock-built vacuums through raw miIO commands and a new Roborock map decoder.
+
+### New features
+
+- Added MiotClient.send to issue a single raw miIO command and get its raw result, supporting vacuums that predate MIoT such as the first-generation rockrobo.vacuum.v1. ([#22](https://github.com/roquerodrigo/xiaomi-vacuum-sdk/pull/22))
+- Added RoborockMapDecoder to decode the map of Roborock-built vacuums such as rockrobo.vacuum.v1, including charger, robot, path, zones, no-go areas and virtual walls, so MapRenderer can draw it. ([#23](https://github.com/roquerodrigo/xiaomi-vacuum-sdk/pull/23))
+
 ## [0.1.3](https://github.com/roquerodrigo/xiaomi-vacuum-sdk/compare/v0.1.2...v0.1.3) (2026-12-08)
 
 ### New features
