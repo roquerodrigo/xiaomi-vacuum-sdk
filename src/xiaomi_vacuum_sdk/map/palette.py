@@ -60,8 +60,8 @@ class Palette:
     no_go_zone_outline: Color = (161, 68, 68)
     no_mop_zone: Color = (90, 117, 149, 127)
     no_mop_zone_outline: Color = (90, 117, 149)
-    zone: Color = (164, 172, 134, 100)
-    zone_outline: Color = (45, 74, 43)
+    zone: Color = (124, 104, 168, 110)
+    zone_outline: Color = (98, 78, 148)
     room_colors: tuple[Color, ...] = field(default=_DEFAULT_ROOM_COLORS)
 
     def room_color(self, room_number: int) -> Color:
@@ -73,4 +73,5 @@ class Palette:
         """
         if room_number > len(self.room_colors):
             room_number = (room_number - 1) % len(self.room_colors) + 1
+
         return self.room_colors[room_number - 1]

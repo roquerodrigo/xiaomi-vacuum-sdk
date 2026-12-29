@@ -64,6 +64,7 @@ class MapRenderer:
         both wasted work and a chance to disagree with the served image.
         """
         map_data = self._parser.parse(self._decryptor.decrypt(blob, model, device_id))
+
         return self.render_map_data(map_data)
 
     def render_map_data(self, map_data: MapData) -> RenderedMap:
@@ -78,6 +79,7 @@ class MapRenderer:
         image = self._draw(map_data, coordinates)
         buffer = io.BytesIO()
         image.save(buffer, format="PNG")
+
         return RenderedMap(png=buffer.getvalue(), map_data=map_data, coordinates=coordinates)
 
     def _draw(self, map_data: MapData, coordinates: CoordinateSystem) -> PilImage:
@@ -88,32 +90,10 @@ class MapRenderer:
                 (int(map_data.width * options.scale), int(map_data.height * options.scale)),
                 resample=Image.Resampling.NEAREST,
             )
+
         if options.border > 0:
             image = _add_border(image, options.border, options.palette)
-        if Layer.CHARGER in options.layers and map_data.charger is not None:
-            image = _draw_charger(image, map_data.charger, coordinates, options)
-        if Layer.PATH in options.layers:
-            image = _draw_path(image, map_data.path, coordinates, options)
-        if Layer.VACUUM_POSITION in options.layers and map_data.vacuum is not None:
-            image = _draw_vacuum(image, map_data.vacuum, coordinates, options)
-        if Layer.NO_GO_ZONES in options.layers:
-            image = _draw_zones(
-                image,
-                map_data.no_go_zones,
-                coordinates,
-                options.palette.no_go_zone,
-                options.palette.no_go_zone_outline,
-            )
-        if Layer.NO_MOP_ZONES in options.layers:
-            image = _draw_zones(
-                image,
-                map_data.no_mop_zones,
-                coordinates,
-                options.palette.no_mop_zone,
-                options.palette.no_mop_zone_outline,
-            )
-        if Layer.VIRTUAL_WALLS in options.layers:
-            image = _draw_virtual_walls(image, map_data, coordinates, options.palette)
+
         if Layer.ZONES in options.layers:
             image = _draw_zones(
                 image,
@@ -122,6 +102,37 @@ class MapRenderer:
                 options.palette.zone,
                 options.palette.zone_outline,
             )
+
+        if Layer.CHARGER in options.layers and map_data.charger is not None:
+            image = _draw_charger(image, map_data.charger, coordinates, options)
+
+        if Layer.PATH in options.layers:
+            image = _draw_path(image, map_data.path, coordinates, options)
+
+        if Layer.VACUUM_POSITION in options.layers and map_data.vacuum is not None:
+            image = _draw_vacuum(image, map_data.vacuum, coordinates, options)
+
+        if Layer.NO_GO_ZONES in options.layers:
+            image = _draw_zones(
+                image,
+                map_data.no_go_zones,
+                coordinates,
+                options.palette.no_go_zone,
+                options.palette.no_go_zone_outline,
+            )
+
+        if Layer.NO_MOP_ZONES in options.layers:
+            image = _draw_zones(
+                image,
+                map_data.no_mop_zones,
+                coordinates,
+                options.palette.no_mop_zone,
+                options.palette.no_mop_zone_outline,
+            )
+
+        if Layer.VIRTUAL_WALLS in options.layers:
+            image = _draw_virtual_walls(image, map_data, coordinates, options.palette)
+
         return image
 
 
@@ -144,8 +155,11 @@ def _floor_image(map_data: MapData, palette: Palette) -> PilImage:
                     cached = _rgba(palette.room_color(value + _ROOM_NUMBER_OFFSET))
                 else:
                     cached = wall
+
                 color_cache[value] = cached
+
             rows += cached
+
     return Image.frombytes("RGBA", (map_data.width, map_data.height), bytes(rows))
 
 
@@ -155,6 +169,7 @@ def _add_border(image: PilImage, border: int, palette: Palette) -> PilImage:
         "RGBA", (width + border * 2, height + border * 2), tuple(_rgba(palette.outside))
     )
     canvas.alpha_composite(image, (border, border))
+
     return canvas
 
 
@@ -190,6 +205,7 @@ def _draw_path(
 ) -> PilImage:
     if len(path) < _MINIMUM_PATH_POINTS:
         return image
+
     color = options.palette.path
     width = options.path_width
     points = [(coordinates.to_image(point), point.travel) for point in path]
@@ -201,6 +217,7 @@ def _draw_path(
                 # A travel leg is not drawn; the next cleaning stroke starts afresh.
                 end_cap = None
                 continue
+
             draw.line((start_x, start_y, end_x, end_y), width=width, fill=color)
             if width > _PATH_END_CAP_MINIMUM_WIDTH:
                 radius = width / 2
@@ -210,6 +227,7 @@ def _draw_path(
                         (start_x + radius, start_y + radius),
                     )
                     draw.pieslice(end_cap, 0, 360, outline=color, fill=color)
+
                 end_cap = ((end_x - radius, end_y - radius), (end_x + radius, end_y + radius))
                 draw.pieslice(end_cap, 0, 360, outline=color, fill=color)
 
@@ -236,6 +254,7 @@ def _draw_vacuum(
             draw.ellipse(
                 (x - secondary, y - secondary, x + secondary, y + secondary), outline=outline
             )
+
         cover_start = (heading + 104) / 180 * math.pi
         cover_end = (heading - 104) / 180 * math.pi
         cover_radius = sixteenth * 13
@@ -301,6 +320,7 @@ def _draw_zones(
             draw.polygon(polygon, fill, outline)
 
         image = _draw_on_layer(image, draw_function, (fill, outline))
+
     return image
 
 
@@ -312,6 +332,7 @@ def _draw_virtual_walls(
 ) -> PilImage:
     if not map_data.virtual_walls:
         return image
+
     color = palette.virtual_wall
 
     def draw_function(draw: PilDraw) -> None:
@@ -331,12 +352,16 @@ def _draw_on_layer(
     if any(len(color) > _RGB_CHANNELS for color in colors):
         layer = Image.new("RGBA", image.size, (255, 255, 255, 0))
         draw_function(ImageDraw.Draw(layer, "RGBA"))
+
         return Image.alpha_composite(image, layer)
+
     draw_function(ImageDraw.Draw(image, "RGBA"))
+
     return image
 
 
 def _rgba(color: Color) -> bytes:
     if len(color) == _RGB_CHANNELS:
         return bytes((*color, 255))
+
     return bytes(color)

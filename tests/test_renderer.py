@@ -19,6 +19,7 @@ BORDER = 12
 def render_image(**option_overrides):
     options = RenderOptions(**option_overrides)
     png = MapRenderer(options).render(GOLDEN_BLOB, model=MODEL, device_id=DEVICE_ID)
+
     return Image.open(io.BytesIO(png)).convert("RGBA")
 
 
@@ -69,6 +70,18 @@ def test_all_layers_change_the_image():
     bare = render_image(layers=frozenset())
     for layer in Layer:
         assert render_image(layers=frozenset({layer})).tobytes() != bare.tobytes(), layer
+
+
+def test_zones_are_drawn_beneath_the_vacuum():
+    layers = frozenset({Layer.VACUUM_POSITION})
+    vacuum_only = render_image(layers=layers, vacuum_radius=4)
+    with_zones = render_image(layers=layers | {Layer.ZONES}, vacuum_radius=4)
+    # The zone spans device (0, 0) to (80, 80), with the vacuum on its first corner.
+    vacuum = (BORDER + 32, BORDER + 24)
+    clear_of_the_vacuum = (BORDER + 40, BORDER + 16)
+
+    assert with_zones.getpixel(vacuum) == vacuum_only.getpixel(vacuum)
+    assert with_zones.getpixel(clear_of_the_vacuum) != vacuum_only.getpixel(clear_of_the_vacuum)
 
 
 def test_custom_palette_changes_floor_color():
@@ -130,11 +143,13 @@ def _render_path(points):
     map_data = MapPayloadParser().parse(BlobDecryptor().decrypt(GOLDEN_BLOB, MODEL, DEVICE_ID))
     renderer = MapRenderer(RenderOptions(layers=frozenset({Layer.PATH})))
     rendered = renderer.render_map_data(replace(map_data, path=tuple(points)))
+
     return Image.open(io.BytesIO(rendered.png)).convert("RGBA"), rendered.coordinates
 
 
 def _midpoint(coordinates, start, end):
     (start_x, start_y), (end_x, end_y) = coordinates.to_image(start), coordinates.to_image(end)
+
     return round((start_x + end_x) / 2), round((start_y + end_y) / 2)
 
 
