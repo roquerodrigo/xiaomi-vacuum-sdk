@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.5](https://github.com/roquerodrigo/xiaomi-vacuum-sdk/compare/v0.1.4...v0.1.5) (2026-12-29)
+
+### New features
+
+- Map data and rendered maps now include previously missing zones of a running cleaning, including custom cleanings saved in the Mi Home app. ([#25](https://github.com/roquerodrigo/xiaomi-vacuum-sdk/pull/25))
+
+### Bug fixes
+
+- Cleaning zones are now violet and drawn beneath the dock, path and vacuum, so they no longer blend into rooms or cover these elements. ([#25](https://github.com/roquerodrigo/xiaomi-vacuum-sdk/pull/25))
+
 ## [0.1.4](https://github.com/roquerodrigo/xiaomi-vacuum-sdk/compare/v0.1.3...v0.1.4) (2026-12-14)
 
 Adds support for first-generation Roborock-built vacuums through raw miIO commands and a new Roborock map decoder.
