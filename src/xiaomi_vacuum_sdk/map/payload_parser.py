@@ -29,6 +29,9 @@ _FB_ATTRIBUTE_NO_MOP = 1
 # (leaving the dock, between rooms, going home), 1 while it cleans. The Mi Home
 # app draws only the cleaning points.
 _PATH_POINT_TRAVEL = 0
+# ``mode`` of a custom cleaning step, observed on the X20 Max: the same number the
+# vacuum reports as its sweep type while it cleans a zone.
+_ZONE_CLEANING = 2
 
 
 class MapPayloadParser:
@@ -48,14 +51,17 @@ class MapPayloadParser:
         pixel_data = payload.get("map_data")
         if not width or not height or not isinstance(pixel_data, str):
             raise MapParseError("Failed to parse map payload: no map image published")
+
         try:
             pixels = zlib.decompress(base64.b64decode(pixel_data))
         except (ValueError, zlib.error, binascii.Error) as error:
             raise MapParseError(f"Failed to decode map pixels: {error}") from error
+
         if len(pixels) < width * height:
             raise MapParseError(
                 f"Failed to decode map pixels: got {len(pixels)} bytes for {width}x{height}"
             )
+
         return MapData(
             width=width,
             height=height,
@@ -76,6 +82,7 @@ class MapPayloadParser:
 def _parse_charger(payload: JsonObject) -> MapPoint | None:
     if not payload.get("have_pile"):
         return None
+
     return MapPoint(
         x=_number(payload.get("pile_x")),
         y=_number(payload.get("pile_y")),
@@ -87,6 +94,7 @@ def _parse_vacuum(payload: JsonObject) -> MapPoint | None:
     position = payload.get("position")
     if not isinstance(position, dict):
         return None
+
     return MapPoint(
         x=_number(position.get("x")),
         y=_number(position.get("y")),
@@ -100,8 +108,10 @@ def _parse_path(payload: JsonObject) -> tuple[MapPoint, ...]:
     if isinstance(points_source, str):
         # The S40 Pro publishes the point list as a JSON-encoded string.
         points_source = _decode_json_text(points_source)
+
     if not isinstance(points_source, list):
         return ()
+
     return tuple(
         MapPoint(
             x=_number(point.get("x")),
@@ -119,11 +129,13 @@ def _parse_virtual_walls(payload: JsonObject) -> tuple[VirtualWall, ...]:
         corners = _corner_points(region.get("points"))
         if region.get("type") == "wall" and corners is not None:
             walls.append(VirtualWall(corners[0].x, corners[0].y, corners[2].x, corners[2].y))
+
     for wall in _json_object_list(payload.get("fb_walls")):
         flat = wall.get("wall_points")
         if isinstance(flat, list) and len(flat) == _FLAT_WALL_LENGTH:
             start_x, start_y, end_x, end_y = (_number(value) for value in flat)
             walls.append(VirtualWall(start_x, start_y, end_x, end_y))
+
     return tuple(walls)
 
 
@@ -141,7 +153,9 @@ def _parse_forbidden_zones(
             ):
                 coordinates = [_number(value) for value in flat]
                 zones.append(Quadrilateral(*coordinates))
+
             continue
+
         corners = _corner_points(region.get("points"))
         if region.get("type") == type_name and corners is not None:
             zones.append(
@@ -156,6 +170,7 @@ def _parse_forbidden_zones(
                     corners[3].y,
                 )
             )
+
     return tuple(zones)
 
 
@@ -163,15 +178,67 @@ def _parse_cleaning_zones(payload: JsonObject) -> tuple[Quadrilateral, ...]:
     configuration = payload.get("current_cleaning_config")
     if not isinstance(configuration, dict):
         return ()
-    return tuple(
+
+    drawn_zones = configuration.get("zones")
+    rectangles = [
         Quadrilateral.from_rectangle(
             _number(zone.get("x1")),
             _number(zone.get("y1")),
             _number(zone.get("x2")),
             _number(zone.get("y2")),
         )
-        for zone in _json_object_list(configuration.get("zones"))
+        for zone in _json_object_list(drawn_zones)
+    ]
+
+    return (
+        *rectangles,
+        *_flat_quadrilaterals(drawn_zones),
+        *_parse_custom_cleaning_zones(configuration.get("user_define")),
     )
+
+
+def _parse_custom_cleaning_zones(custom_cleaning: JsonValue) -> list[Quadrilateral]:
+    """
+    Return the zones of a cleaning saved in the Mi Home app.
+
+    Its steps are a table: the first row names the columns, and ``mode_data``
+    holds the zones only in the steps whose ``mode`` is a zone cleaning.
+    """
+    table = custom_cleaning.get("user_data") if isinstance(custom_cleaning, dict) else None
+    if not isinstance(table, list) or not table:
+        return []
+
+    columns, *steps = table
+    if not isinstance(columns, list) or not {"mode", "mode_data"} <= {
+        column for column in columns if isinstance(column, str)
+    }:
+        return []
+
+    mode, mode_data = columns.index("mode"), columns.index("mode_data")
+
+    return [
+        zone
+        for step in steps
+        if isinstance(step, list) and len(step) == len(columns) and step[mode] == _ZONE_CLEANING
+        for zone in _flat_quadrilaterals(step[mode_data])
+    ]
+
+
+def _flat_quadrilaterals(value: JsonValue) -> list[Quadrilateral]:
+    """Return the zones published as ``[x1, y1, ..., x4, y4]``, skipping any other item."""
+    if not isinstance(value, list):
+        return []
+
+    zones: list[Quadrilateral] = []
+    for item in value:
+        if not isinstance(item, list) or len(item) != _FLAT_QUADRILATERAL_LENGTH:
+            continue
+
+        coordinates = [float(number) for number in item if isinstance(number, int | float)]
+        if len(coordinates) == _FLAT_QUADRILATERAL_LENGTH:
+            zones.append(Quadrilateral(*coordinates))
+
+    return zones
 
 
 def _forbidden_regions(payload: JsonObject) -> list[JsonObject]:
@@ -181,29 +248,35 @@ def _forbidden_regions(payload: JsonObject) -> list[JsonObject]:
 def _json_object_list(value: JsonValue) -> list[JsonObject]:
     if not isinstance(value, list):
         return []
+
     return [item for item in value if isinstance(item, dict)]
 
 
 def _corner_points(points: JsonValue) -> list[MapPoint] | None:
     if not isinstance(points, list) or len(points) != _QUADRILATERAL_CORNERS:
         return None
+
     corners: list[MapPoint] = []
     for point in points:
         if not isinstance(point, dict):
             return None
+
         corners.append(MapPoint(x=_number(point.get("x")), y=_number(point.get("y"))))
+
     return corners
 
 
 def _number(value: JsonValue) -> float:
     if isinstance(value, bool) or not isinstance(value, int | float):
         return 0.0
+
     return float(value)
 
 
 def _integer(value: JsonValue) -> int:
     if isinstance(value, bool) or not isinstance(value, int | float):
         return 0
+
     return int(value)
 
 
@@ -217,8 +290,10 @@ def _yaw_to_degrees(yaw: JsonValue) -> float:
     value = _number(yaw)
     if abs(value) <= 2 * math.pi + 0.001:
         return value * 180.0 / math.pi
+
     if abs(value) > 180.0:  # noqa: PLR2004 -- the 180° threshold is the unit heuristic itself
         return (value / 100.0) % 180.0
+
     return value % 180.0
 
 
@@ -227,4 +302,5 @@ def _decode_json_text(text: str) -> JsonValue:
         decoded: JsonValue = json.loads(text)
     except ValueError:
         return None
+
     return decoded

@@ -38,6 +38,68 @@ def test_parses_golden_payload_structure():
     assert map_data.zones == (Quadrilateral.from_rectangle(0, 0, 80, 80),)
 
 
+def _zones_of(cleaning_config):
+    payload = GOLDEN_PAYLOAD | {"current_cleaning_config": cleaning_config}
+
+    return MapPayloadParser().parse(payload).zones
+
+
+def _custom_cleaning(*steps, header=("mode", "mop", "clean_count", "mode_data")):
+    table = [list(header), *steps]
+
+    return {"user_define": {"id": 1, "name": "Cleaning 1", "user_data": table}, "clean_mode": 7}
+
+
+def test_zones_published_as_flat_corners_are_parsed():
+    zones = _zones_of({"zones": [[0, 80, 0, 0, 90, 0, 90, 80]], "clean_mode": 2})
+
+    assert zones == (Quadrilateral(0, 80, 0, 0, 90, 0, 90, 80),)
+
+
+def test_custom_cleaning_zones_are_parsed():
+    first, second = [0, 80, 0, 0, 90, 0, 90, 80], [-50, 60, -50, 20, -10, 20, -10, 60]
+
+    zones = _zones_of(_custom_cleaning([2, 1, 1, [first]], [2, 1, 2, [second]]))
+
+    assert zones == (Quadrilateral(*first), Quadrilateral(*second))
+
+
+def test_custom_cleaning_columns_are_found_by_name():
+    corners = [0, 80, 0, 0, 90, 0, 90, 80]
+
+    zones = _zones_of(_custom_cleaning([[corners], 2], header=("mode_data", "mode")))
+
+    assert zones == (Quadrilateral(*corners),)
+
+
+def test_custom_cleaning_steps_that_are_not_zones_are_left_out():
+    looks_like_corners = [3, 4, 5, 6, 7, 8, 9, 10]
+
+    assert _zones_of(_custom_cleaning([3, 1, 1, [looks_like_corners]])) == ()
+
+
+@pytest.mark.parametrize(
+    "cleaning_config",
+    [
+        None,
+        {"zones": "none"},
+        {"zones": [[0, 80, 0, 0]]},
+        {"zones": [[0, 80, 0, 0, 90, 0, 90, None]]},
+        {"user_define": None},
+        {"user_define": {"id": 1}},
+        {"user_define": {"user_data": []}},
+        {"user_define": {"user_data": [None, [2, []]]}},
+        _custom_cleaning(),
+        _custom_cleaning(None),
+        _custom_cleaning([2]),
+        _custom_cleaning([2, 1, 1, None]),
+        _custom_cleaning([2, 1, 1, [[0, 80]]]),
+    ],
+)
+def test_malformed_cleaning_zones_are_left_out(cleaning_config):
+    assert _zones_of(cleaning_config) == ()
+
+
 def test_missing_image_raises_parse_error():
     with pytest.raises(MapParseError, match="no map image"):
         MapPayloadParser().parse({"width": 8, "height": 8})
