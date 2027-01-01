@@ -1,7 +1,7 @@
 # Code Style Guide
 
 Style conventions for the `xiaomi-vacuum-sdk` Python SDK. Run
-`uv run ruff format . && uv run ruff check . --fix && uv run mypy src` before
+`uv run ruff format . && uv run ruff check . --fix && uv run mypy` before
 committing — all three must exit cleanly. `uv run pytest` follows.
 
 **Always read this file before adding or restructuring code.**
@@ -88,6 +88,8 @@ The SDK ships a `py.typed` marker so downstream consumers get type info.
   not the obvious implementation.
 - Module-level docstring at the top of every `.py` file.
 - Avoid restating the type — the signature already does that.
+- They are published as the API reference, which reads them as Markdown: name
+  other symbols as ``` ``MapData`` ```, never with a `:class:` role.
 
 ## Comments
 
@@ -194,6 +196,6 @@ in **English**:
   gates mirror CI:
 
   ```bash
-  uv run ruff format . && uv run ruff check . --fix && uv run mypy src
+  uv run ruff format . && uv run ruff check . --fix && uv run mypy
   uv run pytest
   ```

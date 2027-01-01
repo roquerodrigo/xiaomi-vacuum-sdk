@@ -12,3 +12,6 @@ build/
 .DS_Store
 .idea/
 fixtures/private/
+site/
+.cache/
+docs/models/
