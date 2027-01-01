@@ -108,6 +108,12 @@ def test_frame_without_trailer_has_no_segments():
     assert data.no_go_zones == ()
 
 
+@pytest.mark.parametrize("map_name", ["Přízemí", "Térreo", "一楼"])
+def test_map_name_outside_ascii_does_not_lose_the_map(map_name):
+    encoded = encode(frame(TRAILER))
+    assert decode(envelope(encoded, map_name=map_name)) == decode(envelope(encoded))
+
+
 def test_envelope_without_current_id_uses_the_first_map():
     blob = json.dumps({"mapstr": [{"id": 3, "map": encode(frame(TRAILER))}]}).encode()
     assert decode(blob).segments[0] == MapSegment(1, "Living room", 0)
@@ -116,6 +122,7 @@ def test_envelope_without_current_id_uses_the_first_map():
 @pytest.mark.parametrize(
     "blob",
     [
+        b"\xff\xfe\x00",
         "café".encode(),
         b"{not json",
         b'{"mapstr": []}',
@@ -124,7 +131,16 @@ def test_envelope_without_current_id_uses_the_first_map():
         b"@@@@",
         b"AAAA",
     ],
-    ids=["not-ascii", "bad-envelope", "empty", "no-map", "array", "not-base64", "not-zlib"],
+    ids=[
+        "not-utf8",
+        "not-ascii",
+        "bad-envelope",
+        "empty",
+        "no-map",
+        "array",
+        "not-base64",
+        "not-zlib",
+    ],
 )
 def test_undecodable_blobs_raise_decrypt_errors(blob):
     with pytest.raises(MapDecryptError):

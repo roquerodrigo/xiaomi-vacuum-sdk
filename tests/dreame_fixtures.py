@@ -52,10 +52,13 @@ def encode(raw_frame: bytes, *, key: str = "") -> str:
     return f"{text},{key}" if key else text
 
 
-def envelope(encoded: str, *, curr_id: int = 7) -> bytes:
+def envelope(encoded: str, *, curr_id: int = 7, map_name: str = "") -> bytes:
     """Saved-map envelope whose current entry holds ``encoded``."""
-    maps = [{"id": 0, "map": "not-the-current-map"}, {"id": 7, "map": encoded}]
-    return json.dumps({"mapstr": maps, "curr_id": curr_id}).encode()
+    maps = [
+        {"id": 0, "name": "", "map": "not-the-current-map"},
+        {"id": 7, "name": map_name, "map": encoded},
+    ]
+    return json.dumps({"mapstr": maps, "curr_id": curr_id}, ensure_ascii=False).encode()
 
 
 def name(text: str) -> str:
