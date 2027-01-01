@@ -1,5 +1,5 @@
 """
-Decoding of the Roborock cloud map blob into :class:`MapData`.
+Decoding of the Roborock cloud map blob into ``MapData``.
 
 The ``rr`` block layout (header fields, block types, pixel codes, the
 heading quirk) follows the format as read by Piotr Machowski's
@@ -104,13 +104,13 @@ class RoborockMapDecoder:
     header, then typed blocks (charger, image, path, robot position, zones,
     no-go areas, virtual walls, ...). The image block is a grid of one byte
     per 50 mm cell, bottom row first, which the decoder translates to the
-    :class:`MapData` pixel convention so the stock renderer draws it.
+    ``MapData`` pixel convention so the stock renderer draws it.
     Blocks the renderer has no layer for (go-to paths, obstacles, carpets)
     are skipped.
     """
 
     def decode(self, blob: bytes) -> MapData:
-        """Decode one Roborock map blob, raising a :class:`MapError` subclass on failure."""
+        """Decode one Roborock map blob, raising a ``MapError`` subclass on failure."""
         raw = _unpack(blob)
         if len(raw) < _FILE_HEADER.size or raw[:2] != _MAGIC:
             msg = "Failed to parse map: missing the rr file header"

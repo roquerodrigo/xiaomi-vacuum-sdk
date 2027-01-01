@@ -33,7 +33,7 @@ class MiotClient:
     ``action`` — the surface a MIoT vacuum needs. The client is
     model-agnostic; callers provide property/action addresses. Vacuums that
     predate MIoT (e.g. ``rockrobo.vacuum.v1``) speak plain miIO commands over
-    the same encrypted transport; :meth:`send` carries those.
+    the same encrypted transport; ``send`` carries those.
     """
 
     def __init__(
