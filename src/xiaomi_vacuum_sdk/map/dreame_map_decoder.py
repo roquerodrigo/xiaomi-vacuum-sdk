@@ -91,10 +91,12 @@ class DreameMapDecoder:
 
 
 def _frame_text(blob: bytes) -> str:
+    # The frame itself is base64, but the envelope also has a map name, which is
+    # not limited to ASCII.
     try:
-        text = blob.decode("ascii").strip()
+        text = blob.decode("utf-8").strip()
     except UnicodeDecodeError as exception:
-        msg = "Failed to decode map: blob is not ASCII"
+        msg = "Failed to decode map: blob is not UTF-8"
         raise MapDecryptError(msg) from exception
     if not text.startswith("{"):
         return text
@@ -122,7 +124,8 @@ def _inflate(text: str) -> bytes:
         raise MapDecryptError(msg)
     try:
         return zlib.decompress(base64.b64decode(encoded + "=" * (-len(encoded) % 4)))
-    except (binascii.Error, zlib.error) as exception:
+    except (ValueError, zlib.error) as exception:
+        # ValueError covers binascii.Error and text outside ASCII.
         msg = f"Failed to decode map: {exception}"
         raise MapDecryptError(msg) from exception
 
