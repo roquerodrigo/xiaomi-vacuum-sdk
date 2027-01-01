@@ -22,6 +22,7 @@ dependencies = [
 ]
 
 [project.urls]
+Documentation = "https://www.rodrigoroque.dev/xiaomi-vacuum-sdk/"
 Repository = "https://github.com/roquerodrigo/xiaomi-vacuum-sdk"
 Issues = "https://github.com/roquerodrigo/xiaomi-vacuum-sdk/issues"
 
@@ -40,9 +41,11 @@ only-include = ["src/xiaomi_vacuum_sdk"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 asyncio_mode = "auto"
 addopts = [
     "--cov=src/xiaomi_vacuum_sdk",
+    "--cov=scripts",
     "--cov-report=term-missing",
     "--cov-fail-under=90",
 ]
@@ -57,6 +60,10 @@ dev = [
 lint = [
     "ruff>=0.14",
     "mypy>=1.19",
+]
+docs = [
+    "zensical>=0.1.8",
+    "mkdocstrings-python>=2.0",
 ]
 
 [tool.uv]
@@ -134,7 +141,7 @@ fixture-parentheses = false
 [tool.mypy]
 python_version = "3.13"
 strict = true
-files = ["src"]
+files = ["src", "scripts"]
 warn_unreachable = true
 warn_unused_ignores = true
 disallow_any_explicit = true

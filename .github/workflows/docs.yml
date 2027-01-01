@@ -1,0 +1,90 @@
+name: Docs
+
+# A pull request only builds the site. It is published after a release, so that
+# it describes the version people can install, or by hand.
+
+on:
+  pull_request:
+  workflow_call:
+    inputs:
+      ref:
+        description: Tag or branch to publish.
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag or branch to publish, for example v1.1.0."
+        required: true
+        type: string
+
+concurrency:
+  group: docs-${{ inputs.ref && 'publish' || github.ref }}
+  cancel-in-progress: ${{ !inputs.ref }}
+
+permissions: {}
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Find the latest release of the integration
+        id: integration
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$(gh release view --repo roquerodrigo/ha-xiaomi-vacuum --json tagName --jq .tagName)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the model specs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: roquerodrigo/ha-xiaomi-vacuum
+          ref: ${{ steps.integration.outputs.tag }}
+          path: .integration
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: roquerodrigo/workflows/actions/setup-python@main
+        with:
+          groups: docs
+
+      - name: Write the model pages
+        run: uv run python -m scripts.model_pages .integration
+
+      - name: Build the site
+        run: uv run zensical build --strict --clean
+
+      - name: Upload the site
+        if: inputs.ref
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+
+  publish:
+    name: Publish
+    if: inputs.ref
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

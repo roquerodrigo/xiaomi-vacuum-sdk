@@ -43,12 +43,36 @@ After every code change, always run lint then tests, in that order, before
 declaring the task done:
 
 ```bash
-uv run ruff format . && uv run ruff check . --fix && uv run mypy src
+uv run ruff format . && uv run ruff check . --fix && uv run mypy
 uv run pytest
 ```
 
 Both gates mirror CI. Skip this only when the change literally cannot
 affect lint or tests (e.g., README-only edits).
+
+## Documentation site
+
+`docs/` and `zensical.toml` build <https://www.rodrigoroque.dev/xiaomi-vacuum-sdk/>:
+guides written by hand, an API reference taken from the docstrings (Markdown,
+so no `:class:` roles) and one page per vacuum model. The README only has the
+essentials and links to the site.
+
+The model pages (`docs/models/`, not committed) are written by
+`scripts/model_pages` from the specs of `ha-xiaomi-vacuum`, the single place
+where the addresses are kept: **never write an address table by hand**. The
+integration needs Python 3.14, so the build does too:
+
+```bash
+uv sync --python 3.14 --group docs
+uv run python -m scripts.model_pages ../ha-xiaomi-vacuum
+uv run zensical build --strict --clean   # or: zensical serve
+```
+
+`.github/workflows/docs.yml` builds the site on every pull request and
+publishes it after each release, with the specs of the integration's latest
+release. To publish without releasing, such as for a new vacuum model, run it
+by hand with the tag or branch to publish. A new model is linked from the model
+list by itself; add it to `nav` in `zensical.toml` for the sidebar.
 
 ## Downstream consumer
 

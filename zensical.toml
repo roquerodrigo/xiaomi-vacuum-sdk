@@ -1,0 +1,67 @@
+[project]
+site_name = "xiaomi-vacuum-sdk"
+site_description = "Async Python SDK for Xiaomi MIoT robot vacuums: local control and cloud map rendering"
+site_url = "https://www.rodrigoroque.dev/xiaomi-vacuum-sdk/"
+repo_url = "https://github.com/roquerodrigo/xiaomi-vacuum-sdk"
+repo_name = "roquerodrigo/xiaomi-vacuum-sdk"
+
+# docs/models is written by `python -m scripts.model_pages`. A model missing
+# here is still published, and linked from docs/models/index.md.
+nav = [
+    { "Getting started" = "index.md" },
+    { "Guides" = [
+        { "Local control" = "local-control.md" },
+        { "Errors" = "errors.md" },
+        { "Maps" = "maps.md" },
+    ] },
+    { "Vacuum models" = [
+        "models/index.md",
+        { "S20+" = "models/b108gl.md" },
+        { "S40 Pro" = "models/ov71gl.md" },
+        { "S40C" = "models/e101gb.md" },
+        { "X20+" = "models/c102gl.md" },
+        { "X20 Max" = "models/d109gl.md" },
+        { "5 Pro" = "models/ov21gl.md" },
+        { "Mi Robot Vacuum" = "models/rockrobo-v1.md" },
+        { "Finding addresses" = "addresses.md" },
+    ] },
+    { "API reference" = [
+        { "Local control" = "reference/local-control.md" },
+        { "Maps" = "reference/maps.md" },
+    ] },
+]
+
+[project.theme]
+features = [
+    "content.code.copy",
+    "navigation.indexes",
+    "navigation.sections",
+    "navigation.top",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["src"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+docstring_style = "google"
+heading_level = 2
+members_order = "source"
+merge_init_into_class = true
+separate_signature = true
+show_root_heading = true
+show_root_full_path = false
+show_signature_annotations = true
+show_source = false
+signature_crossrefs = true

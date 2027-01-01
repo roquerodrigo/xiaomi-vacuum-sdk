@@ -1,7 +1,8 @@
 name: Release
 
-# Two composable stages: Release Autopilot keeps the release pull request up to
-# date and tags it, and the tag is published to PyPI.
+# Three composable stages: Release Autopilot keeps the release pull request up to
+# date and tags it, the tag is published to PyPI, and then its documentation to
+# GitHub Pages.
 #
 # The `workflow_run.event == 'push'` condition is what stops a pull request with
 # green CI from cutting a release.
@@ -62,3 +63,17 @@ jobs:
       ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || needs.release.outputs.tag }}
     secrets:
       pypi-token: ${{ secrets.PYPI_API_TOKEN }}
+
+  docs:
+    needs: [release, publish]
+    if: >-
+      always() &&
+      github.event_name == 'workflow_run' &&
+      needs.publish.result == 'success'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/docs.yml
+    with:
+      ref: ${{ needs.release.outputs.tag }}
