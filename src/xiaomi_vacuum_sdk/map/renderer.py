@@ -42,8 +42,7 @@ class MapRenderer:
     Renders the encrypted cloud map blob straight to PNG bytes.
 
     Rendering is CPU-bound and synchronous — wrap calls in an executor
-    inside async applications. The drawing pipeline reproduces the
-    reference parser pixel-for-pixel with the default options.
+    inside async applications.
     """
 
     def __init__(self, options: RenderOptions | None = None) -> None:
@@ -59,7 +58,7 @@ class MapRenderer:
         """
         Render one map blob, returning the PNG with the geometry it was drawn from.
 
-        Use this instead of :meth:`render` when the caller also needs the parsed
+        Use this instead of ``render`` when the caller also needs the parsed
         map or the pixel projection — a second parse of the same blob would be
         both wasted work and a chance to disagree with the served image.
         """
@@ -71,8 +70,8 @@ class MapRenderer:
         """
         Render an already-parsed map, whatever format it was decoded from.
 
-        Lets decoders for other map formats (e.g. :class:`DreameMapDecoder`)
-        reuse the drawing pipeline: anything expressed as :class:`MapData`
+        Lets decoders for other map formats (e.g. ``DreameMapDecoder``)
+        reuse the drawing pipeline: anything expressed as ``MapData``
         renders exactly like a decrypted Xiaomi blob.
         """
         coordinates = CoordinateSystem.for_map(map_data, self._options.scale, self._options.border)

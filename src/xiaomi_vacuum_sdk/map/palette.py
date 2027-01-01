@@ -68,8 +68,7 @@ class Palette:
         """
         Color for one room, cycling through ``room_colors``.
 
-        Room numbers beyond the palette wrap around one-based, matching the
-        reference parser so existing maps keep their exact colors.
+        Room numbers beyond the palette wrap around, counting from one.
         """
         if room_number > len(self.room_colors):
             room_number = (room_number - 1) % len(self.room_colors) + 1

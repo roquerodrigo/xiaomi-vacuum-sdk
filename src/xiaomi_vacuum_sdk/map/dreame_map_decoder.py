@@ -1,4 +1,4 @@
-"""Decoding of the Dreame cloud map blob into :class:`MapData`."""
+"""Decoding of the Dreame cloud map blob into ``MapData``."""
 
 from __future__ import annotations
 
@@ -50,11 +50,11 @@ class DreameMapDecoder:
     bytes, then a JSON trailer with the rooms (``seg_inf``) and the
     restrictions (``vw``). Each pixel holds a segment id in its low six bits
     and a wall flag in its top bit; the decoder translates them to the
-    :class:`MapData` pixel convention so the stock renderer draws them.
+    ``MapData`` pixel convention so the stock renderer draws them.
     """
 
     def decode(self, blob: bytes) -> MapData:
-        """Decode one Dreame map blob, raising a :class:`MapError` subclass on failure."""
+        """Decode one Dreame map blob, raising a ``MapError`` subclass on failure."""
         frame = _inflate(_frame_text(blob))
         if len(frame) < _HEADER.size:
             msg = f"Failed to parse map: frame has {len(frame)} bytes, header needs {_HEADER.size}"

@@ -17,10 +17,8 @@ class CoordinateSystem:
     Maps device (millimeter) coordinates onto output-image pixels.
 
     The device grid grows bottom-up while images grow top-down, so the Y
-    axis flips around the grid height — the same transform the reference
-    parser applies, keeping rendered maps pixel-identical. ``offset``
-    shifts every projection by the output border so overlays land inside
-    the padded canvas.
+    axis flips around the grid height. ``offset`` shifts every projection
+    by the output border so overlays land inside the padded canvas.
     """
 
     origin_x: float
