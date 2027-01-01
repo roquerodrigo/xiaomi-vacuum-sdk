@@ -29,12 +29,14 @@ _HEADER_DEFAULTS = {
 }
 
 
-def frame(trailer: dict | None = None, *, pixels: bytes = PIXELS, **header: int) -> bytes:
+def frame(
+    trailer: dict | None = None, *, pixels: bytes = PIXELS, map_id: int = 7, **header: int
+) -> bytes:
     """Raw (inflated) Dreame frame: header, pixels and JSON trailer."""
     fields = _HEADER_DEFAULTS | header
     packed = struct.pack(
         "<hhBhhhhhhhhhhh",
-        1,
+        map_id,
         0,
         ord("I"),
         *(fields[key] for key in _HEADER_DEFAULTS),
@@ -55,6 +57,12 @@ def encode(raw_frame: bytes, *, key: str = "") -> str:
 def envelope(encoded: str, *, curr_id: int = 7) -> bytes:
     """Saved-map envelope whose current entry holds ``encoded``."""
     maps = [{"id": 0, "map": "not-the-current-map"}, {"id": 7, "map": encoded}]
+    return json.dumps({"mapstr": maps, "curr_id": curr_id}).encode()
+
+
+def saved_maps(*encoded: str, curr_id: int) -> bytes:
+    """Envelope of several saved maps, their entry ids counted from 0."""
+    maps = [{"id": index, "name": "", "map": text} for index, text in enumerate(encoded)]
     return json.dumps({"mapstr": maps, "curr_id": curr_id}).encode()
 
 

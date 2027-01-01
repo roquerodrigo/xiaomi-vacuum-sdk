@@ -25,6 +25,7 @@ log: logging.Logger = logging.getLogger("xiaomi_vacuum_sdk.map")
 # Little-endian frame header: map id, frame id, frame type, robot x/y/angle,
 # charger x/y/angle, resolution, width, height, left, top.
 _HEADER = struct.Struct("<hhBhhhhhhhhhhh")
+_MAP_ID = struct.Struct("<h")
 _SEGMENT_MASK = 0x3F
 _WALL_FLAG = 0x80
 # Segment ids 1-61 shift onto MapData's room values 3-63 (1 and 2 are floor).
@@ -42,7 +43,9 @@ class DreameMapDecoder:
     Decodes the map blob of Dreame-built vacuums (e.g. ``xiaomi.vacuum.c102gl``).
 
     The cloud object is either a bare frame or a saved-map envelope
-    ``{"mapstr": [{"id", "map", ...}], "curr_id"}``. A frame is url-safe
+    ``{"mapstr": [{"id", "map", ...}], "curr_id"}``, where ``curr_id`` is the
+    map id in the header of the current frame, not the ``id`` of its entry
+    (a single saved map has entry id 0 and map id 1). A frame is url-safe
     base64 of a zlib stream: a 27-byte header, ``width * height`` pixel
     bytes, then a JSON trailer with the rooms (``seg_inf``) and the
     restrictions (``vw``). Each pixel holds a segment id in its low six bits
@@ -103,15 +106,25 @@ def _frame_text(blob: bytes) -> str:
     except json.JSONDecodeError as exception:
         msg = f"Failed to decode map: invalid envelope: {exception}"
         raise MapDecryptError(msg) from exception
-    maps = [m for m in _list(_object(envelope).get("mapstr")) if isinstance(m, dict)]
-    current = next((m for m in maps if m.get("id") == _object(envelope).get("curr_id")), None)
-    if current is None and maps:
-        current = maps[0]
-    frame = current.get("map") if current is not None else None
-    if not isinstance(frame, str):
+    maps = [_object(entry).get("map") for entry in _list(_object(envelope).get("mapstr"))]
+    frames = [frame for frame in maps if isinstance(frame, str)]
+    if not frames:
         msg = "Failed to decode map: envelope holds no map"
         raise MapDecryptError(msg)
-    return frame
+    return _current_frame(frames, _object(envelope).get("curr_id"))
+
+
+def _current_frame(frames: list[str], current_id: JsonValue) -> str:
+    for text in frames:
+        try:
+            header = _inflate(text)[: _MAP_ID.size]
+        except MapDecryptError:
+            # Another saved map may still be the current one.
+            continue
+        if len(header) == _MAP_ID.size and _MAP_ID.unpack(header)[0] == current_id:
+            return text
+    log.debug("No saved Dreame map has the current id %s; using the first one", current_id)
+    return frames[0]
 
 
 def _inflate(text: str) -> bytes:
