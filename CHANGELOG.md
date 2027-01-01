@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.6](https://github.com/roquerodrigo/xiaomi-vacuum-sdk/compare/v0.1.5...v0.1.6) (2027-01-01)
+
+This release fixes Dreame map decoding for non-ASCII map names and for multiple saved maps.
+
+### Bug fixes
+
+- Dreame maps whose names contain non-ASCII characters, such as accented letters, now decode instead of failing and losing the map and its rooms. ([#27](https://github.com/roquerodrigo/xiaomi-vacuum-sdk/pull/27))
+- With several saved Dreame maps, the current map and its rooms are now returned instead of always the first one. ([#28](https://github.com/roquerodrigo/xiaomi-vacuum-sdk/pull/28))
+
 ## [0.1.5](https://github.com/roquerodrigo/xiaomi-vacuum-sdk/compare/v0.1.4...v0.1.5) (2026-12-29)
 
 ### New features
