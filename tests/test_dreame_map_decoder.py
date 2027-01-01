@@ -19,6 +19,7 @@ from dreame_fixtures import (
     envelope,
     frame,
     name,
+    saved_maps,
 )
 from xiaomi_vacuum_sdk import (
     DreameMapDecoder,
@@ -58,6 +59,27 @@ def test_reserved_segment_values_are_floor_not_rooms():
     """61 is the last room id; 62 and 63 are reserved and drawn as plain floor."""
     pixels = bytes([0x3D, 0x3E, 0x3F, 0x01]) * HEIGHT
     assert decode(encode(frame(pixels=pixels)).encode()).pixels[:4] == bytes([63, 1, 1, 3])
+
+
+def floor(map_id: int, room: str) -> str:
+    return encode(frame({"seg_inf": {"1": {"name": name(room)}}}, map_id=map_id))
+
+
+@pytest.mark.parametrize(("curr_id", "room"), [(1, "Ground"), (2, "First"), (5, "Attic")])
+def test_the_current_map_is_matched_by_the_id_in_its_frame(curr_id, room):
+    # Entry ids are 0, 1 and 2: curr_id 1 and 2 would each pick the wrong floor.
+    maps = (floor(1, "Ground"), floor(2, "First"), floor(5, "Attic"))
+    assert decode(saved_maps(*maps, curr_id=curr_id)).segments[0].name == room
+
+
+def test_an_unreadable_saved_map_does_not_hide_the_current_one():
+    blob = saved_maps("@@@@", encode(b""), floor(2, "First"), curr_id=2)
+    assert decode(blob).segments[0].name == "First"
+
+
+def test_an_unknown_current_id_falls_back_to_the_first_map():
+    blob = saved_maps(floor(1, "Ground"), floor(2, "First"), curr_id=9)
+    assert decode(blob).segments[0].name == "Ground"
 
 
 def test_every_segment_sorted_by_id_unnamed_ones_included():
