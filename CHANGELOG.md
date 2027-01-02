@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.7](https://github.com/roquerodrigo/xiaomi-vacuum-sdk/compare/v0.1.6...v0.1.7) (2027-01-02)
+
+### New features
+
+- A documentation site now offers guides, an API reference and the property and action addresses of seven vacuum models. ([#31](https://github.com/roquerodrigo/xiaomi-vacuum-sdk/pull/31))
+
+### Improvements
+
+- The source distribution now contains only the package, leaving out tests, documentation and scripts. ([#31](https://github.com/roquerodrigo/xiaomi-vacuum-sdk/pull/31))
+
 ## [0.1.6](https://github.com/roquerodrigo/xiaomi-vacuum-sdk/compare/v0.1.5...v0.1.6) (2027-01-01)
 
 This release fixes Dreame map decoding for non-ASCII map names and for multiple saved maps.
